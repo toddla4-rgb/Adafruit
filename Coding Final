@@ -1,0 +1,96 @@
+//Mode 0 – Rainbow Tilt Sweep:
+//Tilt the board left or right.
+
+
+//Mode 1 – Sound Sparkles:
+//Clap, speak, or tap near the microphone.
+//Loud sounds create bright sparkles.
+//Quiet sounds create soft flickers.
+
+
+//Mode 2 – Touch Ripple:
+//Touch the silver pad labeled A1.
+//A blue ripple spreads across the LEDs.
+//Tap multiple times for multiple ripples.
+
+
+#include <Adafruit_CircuitPlayground.h>
+
+
+uint8_t mode = 0;
+
+
+void setup() {
+ CircuitPlayground.begin();
+ CircuitPlayground.setBrightness(40);
+}
+
+
+void loop() {
+
+
+ // Fast + lightweight sensor reads
+ int ax = CircuitPlayground.motionX();
+ int sound = CircuitPlayground.soundSensor();
+ bool touch = CircuitPlayground.readCap(1) > 500;
+
+
+ // ------- BUTTONS CHANGE MODE -------
+ if (CircuitPlayground.leftButton()) {
+   mode = (mode + 1) % 3;
+   delay(200);
+ }
+ if (CircuitPlayground.rightButton()) {
+   CircuitPlayground.clearPixels();
+   delay(200);
+ }
+
+
+ // ------------------ MODE 0: Rainbow with Tilt ------------------
+ if (mode == 0) {
+   static uint8_t offset = 0;
+   offset += ax / 3;  // tilt controls rotation speed
+
+
+   for (int i = 0; i < 10; i++) {
+     uint8_t hue = offset + i * 20;
+     CircuitPlayground.setPixelColor(i, CircuitPlayground.colorWheel(hue));
+   }
+ }
+
+
+ // ------------------ MODE 1: Sound Sparkles ------------------
+ else if (mode == 1) {
+   for (int i = 0; i < 10; i++) {
+     if (sound > 150) {
+       // Sound burst = warm yellow flash
+       CircuitPlayground.setPixelColor(i, 255, 180, 20);
+     } else {
+       // Quiet sparkle = small flicker
+       CircuitPlayground.setPixelColor(i, 10, 10, random(40));
+     }
+   }
+ }
+
+
+ // ------------------ MODE 2: Touch Ripple ------------------
+ else if (mode == 2) {
+   static float ripple = -1;
+
+
+   if (touch) ripple = 0; // start ripple
+
+
+   if (ripple >= 0 && ripple < 10) {
+     for (int i = 0; i < 10; i++) {
+       int dist = abs(i - ripple);
+       int fade = max(0, 200 - dist * 50);
+       CircuitPlayground.setPixelColor(i, 0, 0, fade);
+     }
+     ripple += 0.25;
+   }
+ }
+
+
+ delay(20);
+}
